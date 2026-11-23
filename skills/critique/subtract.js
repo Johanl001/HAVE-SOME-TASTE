@@ -70,6 +70,14 @@ export class SubtractSkill {
   }
 
   async run({ rawOutput, answers }) {
+    if (!this.llm) {
+      return {
+        removed: [],
+        simplified: [],
+        rationale: 'No LLM configured for subtract pass.',
+        revisedOutput: rawOutput,
+      };
+    }
     const prompt = buildSubtractPrompt(answers, rawOutput);
     const result = await this.llm.call(prompt, { temperature: 0.5 });
 

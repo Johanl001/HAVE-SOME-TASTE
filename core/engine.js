@@ -11,10 +11,21 @@ import { SubtractSkill } from '../skills/critique/subtract.js';
 
 export class TasteEngine {
   constructor({ llm, sampler = samplingConfig, subtract, config = {} } = {}) {
-    this.llm = llm;
+    this._llm = llm;
     this.sampler = sampler;
     this.subtract = subtract || new SubtractSkill({ llm });
     this.config = config;
+  }
+
+  get llm() {
+    return this._llm;
+  }
+
+  set llm(val) {
+    this._llm = val;
+    if (this.subtract) {
+      this.subtract.llm = val;
+    }
   }
 
   // Phase 1: Run the 3-question multiple-choice preference flow.
