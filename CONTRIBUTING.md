@@ -23,13 +23,13 @@ Taste is an open-source CLI that generates distinct, opinionated design output p
 
 2. **Add your feature plus tests.** New dimensions and adapters should live under `skills/dimensions/` and `skills/adapters/` respectively, following the existing module shape (named exports + default export object).
 
-3. **Run the test suite** — all 47 tests must pass:
+3. **Run the test suite** — all tests must pass (89 tests across 15 suites, using stub LLMs with no API key required):
 
    ```bash
    npm test
    ```
 
-4. **Run lint / format checks** if you added code, and keep the style consistent with surrounding files.
+4. **Check your CLI changes** with `--help` and `--version`, and keep code style consistent with surrounding ES module files.
 
 5. **Commit** with a clear message describing the *why*:
 
@@ -43,7 +43,7 @@ Taste is an open-source CLI that generates distinct, opinionated design output p
 
 1. Open the PR from your fork's feature branch to `main`.
 2. A maintainer reviews the PR — expect feedback on behavior, tests, and style.
-3. CI runs on every PR (`npm test` plus lint). Fix any failures.
+3. CI runs on every PR across Ubuntu, Windows, and macOS (Node.js 18, 20, 22). Fix any failures.
 4. Once approved, a maintainer merges. Squash-merge is preferred so `main` stays clean.
 
 ## Ground rules
