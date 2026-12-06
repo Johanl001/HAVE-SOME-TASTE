@@ -17,8 +17,11 @@ build/
 .DS_Store
 Thumbs.db
 
-# Taste runtime artifacts
+# Taste runtime & test artifacts
 .taste-cache/
+tmp-*/
+taste-output/
+undefined/
 
 # Claude Code / session artifacts
 .superpowers/
