@@ -1,5 +1,5 @@
 {
-  "name": "@taste/core",
+  "name": "@dhanrajd_111/taste",
   "version": "1.0.0",
   "description": "Taste - an LLM point-of-view layer that produces distinct, good-looking design outputs per user",
   "main": "taste.cli.js",
@@ -45,5 +45,8 @@
     "url": "https://github.com/Johanl001/HAVE-SOME-TASTE/issues"
   },
   "homepage": "https://github.com/Johanl001/HAVE-SOME-TASTE#readme",
-  "author": "Dhanraj Deshmukh"
+  "author": "Dhanraj Deshmukh",
+  "publishConfig": {
+    "access": "public"
+  }
 }
