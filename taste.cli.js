@@ -446,8 +446,10 @@ Options:
   --llm-provider, -p  LLM provider: anthropic, openai, nvidia, openrouter (default: anthropic)
   --llm-base-url, -u  Custom base URL for OpenAI-compatible providers
   --max-tokens <n>      Max output tokens (default: 2000)
-  --temperature <n>     Sampling temperature 0-1 (default: 0.7)
+  --temperature <n>     Sampling temperature 0-2 (default: 0.7)
+  --timeout <ms>        Request timeout in ms, >= 1000 (default: 30000)
   --output-dir, -o <dir>  Output directory (default: current directory)
+  --concept <path>      Path to saved taste-concept.json (for taste build)
   --force, -f           Overwrite existing files without prompting
   --yes, -y             Auto-confirm concept (non-interactive)
   --preset <name>       Use a predefined answer set: editorial, brutalist, minimal (non-interactive)
@@ -474,9 +476,9 @@ Config file:
 Environment variables:
   ANTHROPIC_API_KEY, NVIDIA_API_KEY, OPENROUTER_API_KEY, OPENAI_API_KEY, LLM_API_KEY,
   TASTE_LLM_PROVIDER, TASTE_LLM_BASE_URL, TASTE_MODEL, TASTE_MAX_TOKENS,
-  TASTE_TEMPERATURE, TASTE_OUTPUT_DIR, TASTE_RETRIES, TASTE_TIMEOUT
+  TASTE_TEMPERATURE, TASTE_OUTPUT_DIR, TASTE_RETRIES, TASTE_TIMEOUT, TASTE_VERBOSE
 
-Drop taste.cli.js into your project and run: node taste.cli.js init
+Run without installing via: npx @dhanrajd_111/taste init
 `);
 }
 
