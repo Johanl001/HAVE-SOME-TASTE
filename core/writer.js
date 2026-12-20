@@ -7,8 +7,8 @@
  * @failure {FileConflictError} when a conflict exists without --force; {Error} on unsafe path / FS errors
  * @deterministic true
  */
-import { lstatSync, mkdirSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'fs';
-import { dirname, join, normalize, resolve, sep } from 'path';
+import { mkdirSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'fs';
+import { basename, dirname, join, normalize, resolve, sep } from 'path';
 
 // Error thrown when a file already exists and --force is not set.
 export class FileConflictError extends Error {
@@ -27,43 +27,37 @@ export class FileConflictError extends Error {
 // We therefore reject any target whose path crosses an existing symlink.
 function isSafePath(outputDir, targetPath) {
   const outputDirResolved = resolve(normalize(outputDir));
-  const outputDirReal = realpathSyncSafe(outputDirResolved) || outputDirResolved;
-
   const targetResolved = resolve(normalize(join(outputDirResolved, targetPath)));
-  const contained =
-    targetResolved.startsWith(outputDirReal + sep) ||
-    targetResolved.startsWith(outputDirResolved + sep) ||
-    targetResolved === outputDirReal ||
-    targetResolved === outputDirResolved;
-  if (!contained) return false;
 
-  return !hasSymlinkComponent(outputDirReal, targetResolved);
+  if (!isContained(outputDirResolved, targetResolved)) return false;
+
+  const outputDirReal = realpathWithMissingSuffix(outputDirResolved);
+  const targetReal = realpathWithMissingSuffix(targetResolved);
+  return isContained(outputDirReal, targetReal);
 }
 
-// realpathSync when the directory exists, falling back to the resolved path.
-// Missing output directories are handled later by mkdirSync.
-function realpathSyncSafe(path) {
-  try {
-    return realpathSync(path);
-  } catch {
-    return undefined;
-  }
+function isContained(parentPath, childPath) {
+  return childPath === parentPath || childPath.startsWith(parentPath + sep);
 }
 
-// Returns true if any existing directory component between outputDir and the
-// target is a symlink. Missing components are ignored (they will be created
-// by mkdirSync in Phase 2 and are not escape vectors).
-function hasSymlinkComponent(outputDirReal, targetResolved) {
-  let current = dirname(targetResolved);
-  while (current !== outputDirReal && current !== dirname(current)) {
+// Resolve existing path components, including symlinks, and append the
+// unresolved suffix. This handles both missing directories and platform aliases
+// such as /var resolving to /private/var on macOS.
+function realpathWithMissingSuffix(path) {
+  let current = path;
+  const suffix = [];
+
+  while (true) {
     try {
-      if (lstatSync(current).isSymbolicLink()) return true;
-    } catch {
-      // Missing component — not an escape vector.
-    }
-    current = dirname(current);
+      return resolve(realpathSync(current), ...suffix);
+    } catch {}
+
+    const parent = dirname(current);
+    if (parent === current) return resolve(current, ...suffix);
+
+    suffix.unshift(basename(current));
+    current = parent;
   }
-  return false;
 }
 
 // Write generated files to disk using a two-phase atomic write pattern.
