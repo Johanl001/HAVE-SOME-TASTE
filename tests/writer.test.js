@@ -150,6 +150,34 @@ describe('file writer', () => {
     }
   });
 
+  it('allows writes through an outputDir symlink to a real directory', (t) => {
+    const testDir = makeTmpDir();
+    const aliasDir = makeTmpDir();
+    try {
+      fs.mkdirSync(testDir, { recursive: true });
+      try {
+        fs.symlinkSync(testDir, aliasDir);
+      } catch {
+        t.skip('symlinks are not supported on this system');
+        return;
+      }
+
+      const written = writeFiles(
+        [{ path: 'output.txt', content: 'written' }],
+        { outputDir: aliasDir },
+      );
+
+      assert.strictEqual(written.length, 1);
+      assert.strictEqual(
+        fs.readFileSync(path.join(testDir, 'output.txt'), 'utf8'),
+        'written',
+      );
+    } finally {
+      cleanup(testDir);
+      cleanup(aliasDir);
+    }
+  });
+
   it('propagates filesystem errors that are not ENOENT instead of swallowing them', () => {
     const testDir = makeTmpDir();
     fs.mkdirSync(testDir, { recursive: true });
