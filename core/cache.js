@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-cache
+ * @version 1.0.0
+ * @input {string} key, {*} value
+ * @output cached value or undefined on miss; stats object
+ * @failure none
+ * @deterministic true
+ */
 import { createHash } from 'crypto';
 
 // Prompt caching layer for Anthropic Claude.

@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-questions
+ * @version 1.0.0
+ * @input none (reads from process.stdin interactively)
+ * @output {Object} answers - { q1, q2, q3 } each with { optionId, dimension, option, label }
+ * @failure {Error} rejects when stdin closes before an answer is given
+ * @deterministic false (interactive stdin)
+ */
 import readline from 'readline';
 
 export const QUESTIONS = [
@@ -29,6 +38,9 @@ export const QUESTIONS = [
     ],
   },
 ];
+
+export const id = 'taste-questions';
+export const version = '1.0.0';
 
 function createInterface() {
   return readline.createInterface({

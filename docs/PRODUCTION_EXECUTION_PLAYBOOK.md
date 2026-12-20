@@ -1,8 +1,8 @@
 # Taste: AI Agent Production Execution Playbook
 
-**Target Project:** `HAVE SOME TASTE` (`@taste/core`)  
+**Target Project:** `HAVE SOME TASTE` (`@dhanrajd_111/taste`)  
 **Reference Document:** `TASTE_PRODUCTION_AUDIT_REPORT.md` (in project root)  
-**Goal:** Guide any AI coding agent (Antigravity, Claude Code, Cursor, Copilot, etc.) step-by-step to transform the current codebase into an industry-standard, production-grade CLI product without regressions or hallucinated changes.
+**Goal:** Reference guide for maintaining the now production-grade Taste CLI. All audit phases (BUG-01–BUG-10, SEC-01–SEC-04) are complete; use this playbook for regressions, onboarding new agents, and release verification.
 
 ---
 
@@ -28,14 +28,14 @@ Large Language Models lose context window precision when prompted with massive s
 Whenever starting a new chat or workflow with an AI agent in this repository, paste this initial system boundary:
 
 ```markdown
-You are an expert systems engineer and software tester working on the Taste CLI project (`@taste/core`).
+You are an expert systems engineer and software tester working on the Taste CLI project (`@dhanrajd_111/taste`).
 The file `TASTE_PRODUCTION_AUDIT_REPORT.md` in the project root is the absolute source of truth.
 
 Rules you MUST follow for every response:
 1. Implement exactly ONE atomic task specified in the user prompt. Do not jump ahead.
 2. Read the referenced file and relevant audit section before writing or modifying code.
 3. Preserve all existing docstrings, comments, and architectural styles.
-4. Run the full test suite (`bun test` or `node --test tests/config.test.js ...`) immediately after making changes.
+4. Run the full test suite (`npm test`, i.e. `node --test tests/**/*.test.js`) immediately after making changes.
 5. If any test fails, diagnose and fix it before reporting completion.
 6. For every bug fix or new feature, add a dedicated unit/integration test.
 7. Report exact files modified and the full test suite output.
@@ -274,7 +274,7 @@ Task:
    - Add package exports: `.` (`./taste.cli.js`), `./engine` (`./core/engine.js`), etc.
    - Add `bugs` and `homepage` URLs.
 4. Update `.github/workflows/ci.yml`:
-   - Matrix testing across Node.js 18, 20, 22 on `ubuntu-latest`, `windows-latest`, and `macos-latest`.
+   - Matrix testing across Node.js 20, 22, 24 on `ubuntu-latest`, `windows-latest`, and `macos-latest`.
    - Add CLI sanity smoke checks (`taste --help`, `taste --version`).
 5. Run the test suite.
 ```

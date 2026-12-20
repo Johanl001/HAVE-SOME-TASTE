@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id llm-openai
+ * @version 1.0.0
+ * @input {Object} { apiKey, baseUrl, provider, model, ... }; call(prompt, config)
+ * @output {string} generated text
+ * @failure {OpenAILLMError} on missing key, API errors, timeouts
+ * @deterministic false (network)
+ */
 // OpenAI-compatible LLM adapter.
 // Works with any provider exposing the OpenAI chat/completions API:
 // OpenAI, NVIDIA NIM, OpenRouter, Together, Groq, etc.

@@ -122,4 +122,77 @@ describe('file writer', () => {
       cleanup(testDir);
     }
   });
+
+  it('rejects writes through a symlinked directory escaping outputDir', (t) => {
+    const testDir = makeTmpDir();
+    const escapeDir = makeTmpDir();
+    try {
+      let symlinkSupported = true;
+      try {
+        fs.symlinkSync(escapeDir, path.join(testDir, 'link'));
+      } catch {
+        symlinkSupported = false;
+      }
+      if (!symlinkSupported) {
+        t.skip('symlinks are not supported on this system');
+        return;
+      }
+      assert.throws(
+        () =>
+          writeFiles([{ path: 'link/outside.txt', content: 'x' }], { outputDir: testDir }),
+        /traversal/,
+      );
+      // Nothing was written outside the output directory.
+      assert.ok(!fs.existsSync(path.join(escapeDir, 'outside.txt')));
+    } finally {
+      cleanup(testDir);
+      cleanup(escapeDir);
+    }
+  });
+
+  it('propagates filesystem errors that are not ENOENT instead of swallowing them', () => {
+    const testDir = makeTmpDir();
+    fs.mkdirSync(testDir, { recursive: true });
+    try {
+      // A path through an existing file component cannot be resolved as a
+      // directory; the error must surface rather than be treated as "missing".
+      fs.writeFileSync(path.join(testDir, 'blocker'), 'not a dir');
+      assert.throws(
+        () =>
+          writeFiles([{ path: 'blocker/nested.txt', content: 'x' }], { outputDir: testDir }),
+        /Error/,
+      );
+      // Nothing was written by the failed batch: blocker is still the original file.
+      assert.ok(fs.statSync(path.join(testDir, 'blocker')).isFile());
+    } finally {
+      cleanup(testDir);
+    }
+  });
+
+  it('rolls back files written before a mid-batch write failure', () => {
+    const testDir = makeTmpDir();
+    fs.mkdirSync(testDir, { recursive: true });
+    try {
+      // `blocker` is a file, so the second write's target directory cannot be
+      // created; the batch must fail after writing the first file.
+      fs.writeFileSync(path.join(testDir, 'blocker'), 'not a dir');
+      assert.throws(
+        () =>
+          writeFiles(
+            [
+              { path: 'first.txt', content: 'should be rolled back' },
+              { path: 'blocker/second.txt', content: 'never committed' },
+            ],
+            { outputDir: testDir },
+          ),
+        /Error/,
+      );
+
+      // The first file must not remain on disk after the failed batch.
+      assert.ok(!fs.existsSync(path.join(testDir, 'first.txt')));
+      assert.ok(!fs.existsSync(path.join(testDir, 'blocker', 'second.txt')));
+    } finally {
+      cleanup(testDir);
+    }
+  });
 });

@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id critique-generic-report
+ * @version 1.0.0
+ * @input {Object[]} files - { path, content } entries; {Object[]} compressedSignals
+ * @output {Object} report - { reportId, generatedAt, fileCount, genericFindings, summary, recommendation }
+ * @failure none (pure)
+ * @deterministic true (except generatedAt timestamp)
+ */
 import { createHash } from 'crypto';
 
 // Generic design markers commonly found in default AI / boilerplate output.
@@ -19,6 +28,9 @@ export const MARKER_PATTERNS = {
 };
 
 const GENERIC_MARKERS = Object.keys(MARKER_PATTERNS);
+
+export const id = 'critique-generic-report';
+export const version = '1.0.0';
 
 // Compress existing project context before sending to the LLM.
 // Keeps only design-relevant signals: file names, class names, color tokens,

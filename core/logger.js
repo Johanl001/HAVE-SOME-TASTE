@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-logger
+ * @version 1.0.0
+ * @input {string} level ('debug'|'info'|'warn'|'error')
+ * @output {Object} logger { debug, info, warn, error }
+ * @failure none
+ * @deterministic true
+ */
 // core/logger.js — Structured logger for the Taste CLI.
 //
 // Supports debug, info, warn, and error levels. The level is resolved from

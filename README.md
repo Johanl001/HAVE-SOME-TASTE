@@ -4,7 +4,7 @@ An opinionated LLM point-of-view layer that produces distinct, high-craft fronte
 
 Taste guides any LLM through a structured design pipeline: **3 vibe questions → deterministic token math → 1-line creative concept → code build → critique-and-subtract pass → atomic file write**. Every generated output passes through a mandatory subtraction pass to strip generic clichés before anything touches disk.
 
-- **Zero runtime dependencies** — built purely on Node.js (`>=18`) built-ins and native `fetch`.
+- **Zero runtime dependencies** — built purely on Node.js (`>=20`) built-ins and native `fetch` (Node 18 reached EOL in October 2025).
 - **Multi-provider** — works out of the box with **Anthropic**, **OpenAI**, **NVIDIA NIM**, **OpenRouter**, or any OpenAI-compatible endpoint.
 - **Stack-aware** — auto-detects **React**, **Vue**, **Svelte**, or falls back to **Vanilla HTML/CSS**.
 - **Deterministic & safe** — reproducible design seeds, native `.env` loading, path-traversal protection, and two-phase atomic writes that never partially overwrite existing files.
@@ -148,6 +148,18 @@ Works **offline without an API key**. Walks your project (up to 500 files, 512 K
 taste critique --output-dir ./reports
 ```
 
+### `taste doctor [options]`
+
+Offline environment diagnostic. Reports Node version, config validity, provider API-key presence (redacted), and output-dir writability. Exits non-zero only on hard failures — a missing API key is a `WARN` because `taste critique` works offline. Network is probed only with the explicit `--check-network` flag.
+
+```bash
+# Offline environment check (no network)
+taste doctor
+
+# Also probe provider base URL reachability (5s timeout)
+taste doctor --check-network
+```
+
 ---
 
 ## Non-Interactive / CI Mode
@@ -178,11 +190,13 @@ taste init --yes --answers ./answers.json --output-dir ./dist
 | `--output-dir <dir>` | `-o` | Target directory for generated files | Current directory |
 | `--concept <path>` | | Path to saved `taste-concept.json` (for `taste build`) | `taste-concept.json` |
 | `--force` | `-f` | Overwrite existing files without throwing `FileConflictError` | `false` |
+| `--dry-run` | | Preview the files that would be written without writing anything | `false` |
 | `--yes` | `-y` | Auto-confirm generated concept | `false` |
 | `--preset <name>` | | Non-interactive preset: `editorial`, `brutalist`, or `minimal` | — |
 | `--answers <path.json>` | | Load answers from a JSON file | — |
 | `--config <path>` | | Path to `taste.config.js` | `./taste.config.js` |
 | `--verbose` | `-v` | Enable debug logging to stderr | `false` |
+| `--check-network` | | (`taste doctor`) Probe the provider base URL for network reachability | `false` |
 | `--help` | `-h` | Show CLI help | — |
 | `--version` | | Print version (`1.0.0`) | — |
 
@@ -263,7 +277,7 @@ import { cacheGet, cacheSet, cacheStats } from '@dhanrajd_111/taste/cache';
 │   └── adapters/         # Vanilla, React, Vue, and Svelte code adapters
 ├── config/               # JSON schema for generated rule files
 ├── docs/                 # Architecture specs, audit reports, and playbooks
-└── tests/                # 15 test suites (89 tests) using stub LLMs
+└── tests/                # 18 test suites (125 tests) using stub LLMs
 ```
 
 ---
@@ -276,7 +290,7 @@ No API key is required — all tests run against deterministic stub LLMs:
 npm test
 ```
 
-Currently **89 tests across 15 suites** covering configuration precedence, Windows/Unix ESM loading, seed determinism, design compatibility, caching, parser extraction, atomic file writing, CLI flags, and provider adapters.
+Currently **125 tests across 18 suites** covering configuration precedence, Windows/Unix ESM loading, seed determinism, design compatibility, caching, parser extraction, atomic file writing, CLI flags, secret redaction, and provider adapters.
 
 ---
 

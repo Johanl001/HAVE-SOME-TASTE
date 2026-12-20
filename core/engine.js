@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-engine
+ * @version 1.0.0
+ * @input {Object} { llm, sampler, subtract, config }
+ * @output {Object} TasteEngine instance: runQuestions/generateConcept/build/improveExisting/saveConcept/loadConcept
+ * @failure {Error} on invalid concept schema, incompatible dimensions, LLM errors
+ * @deterministic false (calls LLM)
+ */
 import { readFileSync, writeFileSync } from 'fs';
 import { samplingConfig } from './sampler.js';
 import { cacheGet, cacheSet, hashInput } from './cache.js';

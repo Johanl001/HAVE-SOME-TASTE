@@ -1,3 +1,14 @@
+/**
+ * @contract
+ * @id adapter-vanilla
+ * @version 1.0.0
+ * @input {Object} { combo, concept, llmFiles }
+ * @output {Object} { files: [{ path, content }] }
+ * @failure none (pure)
+ * @deterministic true
+ */
+export const id = 'adapter-vanilla';
+export const version = '1.0.0';
 export function generate({ combo, concept, llmFiles = [] }) {
   // If LLM produced parseable files, use them (with token injection).
   if (llmFiles.length > 0) {

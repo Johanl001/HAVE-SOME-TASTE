@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'fs';
+import { readFileSync, accessSync, constants, mkdirSync } from 'fs';
 import { createInterface } from 'readline';
 import { createLogger } from './core/logger.js';
 import { TasteEngine } from './core/engine.js';
@@ -50,6 +50,26 @@ function withGeneratedHeader(files) {
     path: f.path,
     content: commentForPath(f.path) + f.content,
   }));
+}
+
+// Log the files a command would write without writing anything (--dry-run).
+function previewFiles(files, outputDir) {
+  console.log(`\n--dry-run: would write ${files.length} file(s) to ${outputDir}:`);
+  files.forEach((f) => {
+    const rel = typeof f === 'string' ? f : f.path;
+    console.log(`  ${rel.replace(outputDir, '').replace(/^\//, '')}`);
+  });
+  console.log('No files were written. Re-run without --dry-run to apply.');
+}
+
+// Explicit fallback warning: surfaces when the LLM yields no extractable files
+// so the static stack template is used instead (never silent).
+function warnIfFallback(llmFiles, stack) {
+  if (llmFiles.length === 0) {
+    console.error(
+      `Warning: LLM returned no extractable files; falling back to the static ${stack} template.`,
+    );
+  }
 }
 
 const SHORT_FLAG_MAP = {
@@ -318,14 +338,27 @@ async function runInit(cwd, flags) {
   const { files: adapterFiles } = generate({ combo: result.combo, concept, llmFiles });
 
   const outputDir = config.outputDir;
+
+  // Never persist the API key in the saved concept file: it must never be
+  // committed, shipped, or logged as part of generated artifacts.
+  const savedConfig = { ...config };
+  delete savedConfig.apiKey;
+
   const allFiles = [
     ...withGeneratedHeader(adapterFiles),
     { path: 'taste-concept.json', content: JSON.stringify(
-      { answers, concept, config, seed: samplingConfig.seed },
+      { answers, concept, config: savedConfig, seed: samplingConfig.seed },
       null,
       2,
     ) },
   ];
+
+  warnIfFallback(llmFiles, stack);
+
+  if (flags.dryRun === true) {
+    previewFiles(allFiles, outputDir);
+    return;
+  }
 
   log(`Writing ${allFiles.length} file(s) to ${outputDir}...`);
   const written = writeFiles(allFiles, { outputDir, force: flags.force === true });
@@ -420,8 +453,17 @@ async function runBuild(cwd, flags) {
   const { files: adapterFiles } = generate({ combo: result.combo, concept, llmFiles });
 
   const outputDir = config.outputDir;
-  log(`Writing ${adapterFiles.length} file(s) to ${outputDir}...`);
-  const written = writeFiles(withGeneratedHeader(adapterFiles), { outputDir, force: flags.force === true });
+
+  warnIfFallback(llmFiles, stack);
+
+  const filesToWrite = withGeneratedHeader(adapterFiles);
+  if (flags.dryRun === true) {
+    previewFiles(filesToWrite, outputDir);
+    return;
+  }
+
+  log(`Writing ${filesToWrite.length} file(s) to ${outputDir}...`);
+  const written = writeFiles(filesToWrite, { outputDir, force: flags.force === true });
 
   console.log('\n=== Build Complete ===');
   written.forEach((f) => {
@@ -429,6 +471,98 @@ async function runBuild(cwd, flags) {
     console.log(`  ${rel}`);
   });
   console.log(`\nOutput directory: ${outputDir}`);
+}
+
+function redactKey(key) {
+  if (!key) return '(not set)';
+  return `***${key.slice(-4)}`;
+}
+
+// `taste doctor`: offline diagnostic that reports environment health without
+// writing anything. Network is only probed with the explicit --check-network flag.
+async function runDoctor(cwd, flags) {
+  const network = flags.checkNetwork === true;
+  const checks = [];
+  let failures = 0;
+
+  function check(name, ok, detail, warn = false) {
+    checks.push({ name, ok, detail, warn });
+    if (!ok && !warn) failures++;
+  }
+
+  const nodeVersion = process.version;
+  const nodeMajor = Number(nodeVersion.slice(1).split('.')[0]);
+  check(
+    'Node version >= 20',
+    nodeMajor >= 20,
+    `${nodeVersion} (required >= 20; Node 18 reached EOL in October 2025)`,
+  );
+
+  let config;
+  try {
+    config = await loadConfig(flags);
+    check(
+      'Configuration loads',
+      true,
+      `provider=${config.llmProvider}, model=${config.model}, outputDir=${config.outputDir}`,
+    );
+  } catch (err) {
+    check('Configuration loads', false, err.message);
+    config = { llmProvider: 'anthropic', outputDir: process.cwd() };
+  }
+
+  const provider = config.llmProvider || 'anthropic';
+  const apiKey = resolveApiKey({ ...config, apiKey: flags.apiKey || undefined }, provider);
+  check(
+    'Provider API key configured',
+    !!apiKey,
+    `${provider}: ${redactKey(apiKey)}`,
+    true, // missing key is a warning: `taste critique` works offline
+  );
+
+  const outputDir = config.outputDir || process.cwd();
+  let dirOk = false;
+  let dirDetail = outputDir;
+  try {
+    accessSync(outputDir, constants.W_OK);
+    dirOk = true;
+  } catch {
+    try {
+      mkdirSync(outputDir, { recursive: true });
+      dirOk = true;
+      dirDetail = `${outputDir} (created)`;
+    } catch (err) {
+      dirDetail = `${outputDir}: ${err.message}`;
+    }
+  }
+  check('Output directory writable', dirOk, dirDetail);
+
+  if (network) {
+    const baseUrl =
+      config.llmBaseUrl ||
+      (provider === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1');
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      await fetch(baseUrl, { signal: controller.signal });
+      clearTimeout(timeout);
+      check('Network reachable (--check-network)', true, baseUrl);
+    } catch (err) {
+      check('Network reachable (--check-network)', false, `${baseUrl}: ${err.message}`, true);
+    }
+  } else {
+    checks.push({ name: 'Network check', ok: true, detail: 'skipped (use --check-network)', warn: false });
+  }
+
+  console.log('\n=== Taste Doctor ===');
+  checks.forEach(({ name, ok, detail, warn }) => {
+    const status = ok ? (warn ? 'WARN' : 'PASS') : 'FAIL';
+    console.log(`${status.padEnd(5)} ${name}: ${detail}`);
+  });
+  console.log(
+    `\n${failures === 0 ? 'All checks passed.' : `${failures} check(s) failed.`}`,
+  );
+  process.exit(failures === 0 ? 0 : 1);
 }
 
 function showHelp() {
@@ -439,6 +573,7 @@ Usage:
   taste init [options]      Run the 3-question taste flow and generate a concept + build
   taste critique [options]  Audit an existing project for generic design markers
   taste build [options]     Build from a saved concept file
+  taste doctor [options]    Check environment health (Node, config, API key, output dir)
 
 Options:
   --api-key, -k <key>   LLM API key (or set ANTHROPIC_API_KEY / NVIDIA_API_KEY / OPENROUTER_API_KEY / OPENAI_API_KEY / LLM_API_KEY)
@@ -451,7 +586,9 @@ Options:
   --output-dir, -o <dir>  Output directory (default: current directory)
   --concept <path>      Path to saved taste-concept.json (for taste build)
   --force, -f           Overwrite existing files without prompting
+  --dry-run             Preview the files that would be written without writing anything
   --yes, -y             Auto-confirm concept (non-interactive)
+  --check-network       (taste doctor) Probe the provider base URL for network reachability
   --preset <name>       Use a predefined answer set: editorial, brutalist, minimal (non-interactive)
   --answers <path.json> Load answers from a JSON file (non-interactive)
   --config <path>       Path to taste.config.js
@@ -462,8 +599,11 @@ Options:
 Examples:
   taste init
   taste init --yes --output-dir ./dist
+  taste init --yes --preset editorial --dry-run   # preview files, write nothing
   taste critique --output-dir ./reports
   taste build --concept taste-concept.json --output-dir ./dist
+  taste doctor                                     # offline environment check
+  taste doctor --check-network                     # also probe provider reachability
 
 Config file:
   Create taste.config.js in your project root to set defaults:
@@ -539,6 +679,8 @@ async function main() {
       await runCritique(cwd, normalized);
     } else if (command === 'build') {
       await runBuild(cwd, normalized);
+    } else if (command === 'doctor') {
+      await runDoctor(cwd, normalized);
     } else {
       showHelp();
       process.exit(1);

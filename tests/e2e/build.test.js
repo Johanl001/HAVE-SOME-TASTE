@@ -57,10 +57,13 @@ describe('TasteEngine build (e2e with stub LLM)', () => {
       q3: { option: 'none', dimension: 'motion' },
     };
     await engine.generateConcept(answers);
+    const callsBeforeBuild = llm.calls.length;
     await assert.rejects(
       () => engine.build(answers, 'a concept'),
       /Incompatible taste dimensions/
     );
+    // Validate-before-paid-call: an incompatible combo must never reach the LLM.
+    assert.strictEqual(llm.calls.length, callsBeforeBuild);
   });
 
   it('deterministic build: same answers -> same raw output via seed', async () => {

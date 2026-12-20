@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id llm-anthropic
+ * @version 1.0.0
+ * @input {Object} { apiKey, model, maxTokens, temperature, retries, timeout }; call(prompt, config)
+ * @output {string} generated text
+ * @failure {AnthropicLLMError} on missing key, API errors, timeouts
+ * @deterministic false (network)
+ */
 // Anthropic Claude LLM adapter.
 //
 // Implements the `call(prompt, config): Promise<string>` interface consumed

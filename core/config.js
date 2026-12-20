@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-config
+ * @version 1.0.0
+ * @input {Object} cliFlags
+ * @output {Object} resolved config { model, maxTokens, temperature, retries, timeout, outputDir, llmProvider, llmBaseUrl, apiKey }
+ * @failure {TasteConfigError} when config file fails to load (non-ENOENT)
+ * @deterministic true
+ */
 import { readFileSync } from 'fs';
 import { pathToFileURL } from 'url';
 import { resolve as resolvePath } from 'path';

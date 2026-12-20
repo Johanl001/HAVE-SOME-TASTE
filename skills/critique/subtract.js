@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id critique-subtract
+ * @version 1.0.0
+ * @input {Object} { rawOutput, answers } plus an optional llm
+ * @output {Object} { removed, simplified, rationale, revisedOutput }
+ * @failure returns empty removed/simplified with rationale when no LLM is configured
+ * @deterministic false (calls LLM)
+ */
 export const id = 'critique-subtract';
 export const version = '1.0.0';
 

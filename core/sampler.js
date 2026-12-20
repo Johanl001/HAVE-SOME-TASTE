@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-sampler
+ * @version 1.0.0
+ * @input {Object} answers plus optional overrides
+ * @output {Object} sampling config { temperature, top_p, top_k, max_tokens, seed, numericSeed }
+ * @failure none (pure)
+ * @deterministic true
+ */
 import { createHash } from 'crypto';
 
 // Sampling parameters for LLM calls. Balanced for variety without chaos.

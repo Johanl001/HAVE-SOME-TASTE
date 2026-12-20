@@ -1,3 +1,12 @@
+/**
+ * @contract
+ * @id taste-dimensions
+ * @version 1.0.0
+ * @input {Object} answers - user answers keyed by question id (q1/q2/q3); dimension/option ids for getters
+ * @output {Object} combo - six-dimension taste combo; option object or array for getters
+ * @failure {Error} throws when a dimension or option id is unknown
+ * @deterministic true
+ */
 import { OPTIONS as typographyOptions } from './typography.js';
 import { OPTIONS as colorLogicOptions } from './color-logic.js';
 import { OPTIONS as layoutOptions } from './layout.js';
@@ -20,6 +29,9 @@ export const FORBIDDEN_PAIRS = [
   ['brutalist', 'muted-earth'],
   ['trading-terminal', 'handwritten-letter'],
 ];
+
+export const id = 'taste-dimensions';
+export const version = '1.0.0';
 
 const DEFAULT_LAYOUT = 'centered-column';
 const DEFAULT_VOICE = 'friendly-neighbor';
