@@ -13,7 +13,9 @@ import { resolve as resolvePath } from 'path';
 
 // Default configuration values.
 const DEFAULTS = {
-  model: 'claude-3-5-sonnet-20241022',
+  // No global default model: each LLM provider chooses its own default
+  // (see createLLM in taste.cli.js). Requiring --model where no safe
+  // default exists prevents sending an Anthropic model to NVIDIA/OpenAI.
   maxTokens: 2000,
   temperature: 0.7,
   retries: 3,

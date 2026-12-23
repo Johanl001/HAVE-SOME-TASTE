@@ -36,15 +36,22 @@ describe('config loading', () => {
     clearTasteEnv();
   });
 
-  it('returns defaults when no config sources exist', async () => {
+  it('has no global default model', async () => {
     clearTasteEnv();
     const config = await loadConfig({});
-    assert.strictEqual(config.model, 'claude-3-5-sonnet-20241022');
+    assert.strictEqual(config.model, undefined);
     assert.strictEqual(config.maxTokens, 2000);
     assert.strictEqual(config.temperature, 0.7);
     assert.strictEqual(config.retries, 3);
     assert.strictEqual(config.timeout, 30000);
     assert.strictEqual(config.outputDir, process.cwd());
+  });
+
+  it('does not assign the Anthropic model to non-Anthropic providers', async () => {
+    clearTasteEnv();
+    const config = await loadConfig({ llmProvider: 'nvidia' });
+    assert.strictEqual(config.model, undefined);
+    assert.strictEqual(config.llmProvider, 'nvidia');
   });
 
   it('env vars override defaults', async () => {

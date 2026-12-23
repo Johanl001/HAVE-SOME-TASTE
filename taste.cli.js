@@ -265,9 +265,28 @@ function createLLM(config) {
     );
   }
 
+  // Per-provider default model when none is explicitly configured.
+  const PROVIDER_DEFAULT_MODEL = {
+    anthropic: 'claude-3-5-sonnet-20241022',
+    openai: 'gpt-4o-mini',
+    nvidia: 'gpt-4o-mini',
+    openrouter: 'gpt-4o-mini',
+  };
+
+  let model = config.model;
+  if (!model) {
+    const def = PROVIDER_DEFAULT_MODEL[provider];
+    if (!def) {
+      throw new TasteConfigError(
+        `--model is required for provider ${provider}. Pass --model <name>.`,
+      );
+    }
+    model = def;
+  }
+
   const llmConfig = {
     apiKey,
-    model: config.model,
+    model,
     maxTokens: config.maxTokens,
     temperature: config.temperature,
     retries: config.retries,
