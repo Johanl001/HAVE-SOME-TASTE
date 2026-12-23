@@ -267,7 +267,7 @@ function createLLM(config) {
 
   // Per-provider default model when none is explicitly configured.
   const PROVIDER_DEFAULT_MODEL = {
-    anthropic: 'claude-3-5-sonnet-20241022',
+    anthropic: 'claude-sonnet-5-6',
     openai: 'gpt-4o-mini',
     nvidia: 'gpt-4o-mini',
     openrouter: 'gpt-4o-mini',
@@ -610,7 +610,7 @@ Usage:
 
 Options:
   --api-key, -k <key>   LLM API key (or set ANTHROPIC_API_KEY / NVIDIA_API_KEY / OPENROUTER_API_KEY / OPENAI_API_KEY / LLM_API_KEY)
-  --model, -m <name>    Model name (default: claude-3-5-sonnet-20241022 for anthropic, gpt-4o-mini for openai-compatible)
+  --model, -m <name>    Model name (default: claude-sonnet-5-6 for anthropic, gpt-4o-mini for openai-compatible)
   --llm-provider, -p  LLM provider: anthropic, openai, nvidia, openrouter (default: anthropic)
   --llm-base-url, -u  Custom base URL for OpenAI-compatible providers
   --max-tokens <n>      Max output tokens (default: 2000)
@@ -641,7 +641,7 @@ Examples:
 Config file:
   Create taste.config.js in your project root to set defaults:
     export default {
-      model: 'claude-3-5-sonnet-20241022',
+      model: 'claude-sonnet-5-6',
       temperature: 0.7,
       outputDir: './dist',
     };

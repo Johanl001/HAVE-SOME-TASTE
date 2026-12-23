@@ -181,7 +181,7 @@ taste init --yes --answers ./answers.json --output-dir ./dist
 | Flag | Short | Description | Default |
 |---|---|---|---|
 | `--api-key <key>` | `-k` | LLM API key | From env / `.env` |
-| `--model <name>` | `-m` | Model identifier | `claude-3-5-sonnet-20241022` (Anthropic) / `gpt-4o-mini` (OpenAI-compatible) |
+| `--model <name>` | `-m` | Model identifier | `claude-sonnet-5-6` (Anthropic) / `gpt-4o-mini` (OpenAI-compatible) |
 | `--llm-provider <p>` | `-p` | `anthropic`, `openai`, `nvidia`, `openrouter`, or custom | `anthropic` |
 | `--llm-base-url <url>` | `-u` | Custom base URL for OpenAI-compatible providers | Provider default |
 | `--max-tokens <n>` | | Max output tokens (`1`–`100000`) | `2000` |

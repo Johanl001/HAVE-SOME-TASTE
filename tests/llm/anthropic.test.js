@@ -11,6 +11,12 @@ describe('AnthropicLLM', () => {
     assert.throws(() => new AnthropicLLM({}), AnthropicLLMError);
   });
 
+  it('uses claude-sonnet-5-6 as the default model', () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const llm = new AnthropicLLM({ apiKey: 'sk-test' });
+    assert.strictEqual(llm.model, 'claude-sonnet-5-6');
+  });
+
   it('accepts API key from constructor', async () => {
     delete process.env.ANTHROPIC_API_KEY;
     globalThis.fetch = async () => ({

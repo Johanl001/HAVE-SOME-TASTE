@@ -14,7 +14,7 @@
 // extra npm dependency). Supports retries, timeouts, and API key validation.
 
 const API_BASE = 'https://api.anthropic.com/v1';
-const DEFAULT_MODEL = 'claude-3-5-sonnet-20241022';
+const DEFAULT_MODEL = 'claude-sonnet-5-6';
 const DEFAULT_MAX_TOKENS = 2000;
 const DEFAULT_TEMPERATURE = 0.7;
 const DEFAULT_TIMEOUT = 30000;
