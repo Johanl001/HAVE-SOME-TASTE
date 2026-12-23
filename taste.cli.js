@@ -354,6 +354,11 @@ async function runInit(cwd, flags) {
   // Extract code blocks from the critique-refined LLM output.
   const llmFiles = extractFilesFromLLM(result.critique?.revisedOutput || result.rawOutput);
 
+  // Surface any warning from the cleanup pass (e.g. draft kept because files were dropped).
+  if (result.critique?.warning) {
+    console.error(`Warning: ${result.critique.warning}`);
+  }
+
   const { files: adapterFiles } = generate({ combo: result.combo, concept, llmFiles });
 
   const outputDir = config.outputDir;
@@ -482,6 +487,11 @@ async function runBuild(cwd, flags) {
 
   // Extract code blocks from the critique-refined LLM output.
   const llmFiles = extractFilesFromLLM(result.critique?.revisedOutput || result.rawOutput);
+
+  // Surface any warning from the cleanup pass (e.g. draft kept because files were dropped).
+  if (result.critique?.warning) {
+    console.error(`Warning: ${result.critique.warning}`);
+  }
 
   const { files: adapterFiles } = generate({ combo: result.combo, concept, llmFiles });
 

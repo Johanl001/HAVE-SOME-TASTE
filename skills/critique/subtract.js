@@ -7,6 +7,8 @@
  * @failure returns empty removed/simplified with rationale when no LLM is configured
  * @deterministic false (calls LLM)
  */
+import { extractFilesFromLLM } from '../../core/parser.js';
+
 export const id = 'critique-subtract';
 export const version = '1.0.0';
 
@@ -92,11 +94,29 @@ export class SubtractSkill {
 
     const { removed, simplified } = parseSubtractResponse(result);
 
+    // The cleanup pass must return every file from the draft. If the revised
+    // output lacks any file that was present in the draft, keep the original
+    // draft and warn instead of silently discarding part of a good draft.
+    const draftFiles = extractFilesFromLLM(rawOutput);
+    const revisedFiles = extractFilesFromLLM(result);
+    const revisedPaths = new Set(revisedFiles.map((f) => f.path));
+    const dropped = draftFiles.filter((f) => !revisedPaths.has(f.path));
+
+    let revisedOutput = result;
+    let warning;
+    if (dropped.length > 0) {
+      revisedOutput = rawOutput;
+      warning = `Cleanup pass dropped ${dropped.length} file(s) from the draft (${dropped
+        .map((f) => f.path)
+        .join(', ')}); keeping the original draft.`;
+    }
+
     return {
       removed,
       simplified,
       rationale: 'Critique-and-subtract pass applied.',
-      revisedOutput: result,
+      revisedOutput,
+      ...(warning ? { warning } : undefined),
     };
   }
 }

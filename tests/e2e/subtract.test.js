@@ -91,4 +91,30 @@ Simplified:
     assert.deepStrictEqual(result.simplified, []);
     assert.strictEqual(result.revisedOutput, '<div>just some output</div>');
   });
+
+  it('keeps the draft when the cleanup pass drops a draft file', async () => {
+    const rawOutput = `
+\`\`\`html file=index.html
+<div class="hero">Welcome</div>
+\`\`\`
+\`\`\`css file=style.css
+.hero { color: blue; }
+\`\`\`
+`;
+    // The cleanup pass only returns index.html, dropping style.css from the draft.
+    const revisedOutput = `
+Removed:
+- Simplify the hero section
+
+\`\`\`html file=index.html
+<div class="hero">Hi</div>
+\`\`\`
+`;
+    const skill = new SubtractSkill({ llm: mockLlm(revisedOutput) });
+    const result = await skill.run({ rawOutput, answers });
+
+    // style.css was dropped by the cleanup pass, so the original draft is kept.
+    assert.strictEqual(result.revisedOutput, rawOutput);
+    assert.ok(result.warning, 'expected a warning when the draft is kept');
+  });
 });
