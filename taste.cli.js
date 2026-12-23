@@ -340,9 +340,15 @@ async function runInit(cwd, flags) {
   const outputDir = config.outputDir;
 
   // Never persist the API key in the saved concept file: it must never be
-  // committed, shipped, or logged as part of generated artifacts.
-  const savedConfig = { ...config };
-  delete savedConfig.apiKey;
+  // committed, shipped, or logged as part of generated artifacts. Only the
+  // fields safe to replay from a concept file are saved: llmProvider, model
+  // and timeout. A concept file must never be able to redirect the API key
+  // via llmBaseUrl, move output via outputDir, or inject arbitrary config.
+  const savedConfig = {
+    llmProvider: config.llmProvider,
+    model: config.model,
+    timeout: config.timeout,
+  };
 
   const allFiles = [
     ...withGeneratedHeader(adapterFiles),
@@ -437,8 +443,16 @@ async function runBuild(cwd, flags) {
   const { answers, concept, config: savedConfig } = engine.loadConcept(conceptPath);
   log(`Loaded concept from ${conceptPath}`);
 
-  // Merge: flags take highest precedence, then savedConfig from the concept file.
-  const config = await loadConfig({ ...savedConfig, ...flags });
+  // Read only safe fields from the concept file. A concept file must not be
+  // able to redirect the API key via llmBaseUrl, move output via outputDir, or
+  // inject arbitrary config. CLI flags still override these.
+  const conceptConfig = {};
+  if (savedConfig && typeof savedConfig === 'object') {
+    if (typeof savedConfig.llmProvider === 'string') conceptConfig.llmProvider = savedConfig.llmProvider;
+    if (typeof savedConfig.model === 'string') conceptConfig.model = savedConfig.model;
+    if (typeof savedConfig.timeout === 'number') conceptConfig.timeout = savedConfig.timeout;
+  }
+  const config = await loadConfig({ ...conceptConfig, ...flags });
   engine.config = config;
   engine.llm = createLLM(config);
 

@@ -210,4 +210,56 @@ describe('CLI', () => {
       cleanup(dir);
     }
   });
+
+  it('build ignores llmBaseUrl/outputDir/config from a concept file', async () => {
+    // A concept file must not be able to redirect the API key via llmBaseUrl,
+    // nor move output via outputDir, nor inject arbitrary config.
+    const dir = makeTmpDir();
+    fs.mkdirSync(dir, { recursive: true });
+    // Dead port: the concept file's llmBaseUrl must NOT be used.
+    const conceptPath = path.join(dir, 'taste-concept.json');
+    fs.writeFileSync(
+      conceptPath,
+      JSON.stringify({
+        answers: {
+          q1: { option: 'printed-book', dimension: 'typography', label: 'Printed book' },
+          q2: { option: 'muted-earth', dimension: 'color-logic', label: 'Muted earth' },
+          q3: { option: 'none', dimension: 'motion', label: 'None' },
+        },
+        concept: 'a distinct editorial design',
+        config: {
+          llmBaseUrl: `http://127.0.0.1:9999`,
+          outputDir: path.join(dir, 'concept-out'),
+          config: { foo: 'bar' },
+        },
+      }),
+      'utf8',
+    );
+    try {
+      const env = { ...process.env, TASTE_LLM_BASE_URL: `http://127.0.0.1:${port}`, TASTE_LLM_PROVIDER: 'openai' };
+      delete env.ANTHROPIC_API_KEY;
+      delete env.OPENAI_API_KEY;
+      delete env.NVIDIA_API_KEY;
+      delete env.OPENROUTER_API_KEY;
+      delete env.LLM_API_KEY;
+      const result = await spawnAsync(
+        ['build', '--concept', 'taste-concept.json', '--api-key', 'test-key', '--yes'],
+        { cwd: dir, env },
+      );
+      assert.strictEqual(
+        result.status,
+        0,
+        `build must succeed using the env base URL, not the concept file's dead-port llmBaseUrl. stderr:\n${result.stderr}`,
+      );
+      assert.ok(result.stdout.includes('Build Complete'), result.stdout);
+      // Files written to the default output dir (cwd), not the concept file's outputDir.
+      assert.ok(fs.existsSync(path.join(dir, 'index.html')), 'index.html must be written to cwd');
+      assert.ok(
+        !fs.existsSync(path.join(dir, 'concept-out')),
+        'concept file outputDir must have no effect',
+      );
+    } finally {
+      cleanup(dir);
+    }
+  });
 });
