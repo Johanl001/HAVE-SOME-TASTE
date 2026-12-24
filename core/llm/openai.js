@@ -120,12 +120,8 @@ export class OpenAILLM {
         );
       }
 
-      const text =
-        choice?.message?.content ||
-        choice?.text ||
-        choice?.message?.reasoning ||
-        choice?.message?.reasoning_content ||
-        '';
+      // Reasoning (e.g. o1-style chain-of-thought) is never emitted as output.
+      const text = choice?.message?.content || choice?.text || '';
 
       if (choice?.finish_reason === 'length') {
         throw new OpenAILLMError(

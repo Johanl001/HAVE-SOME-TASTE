@@ -143,4 +143,44 @@ describe('OpenAILLM', () => {
       delete process.env.OPENAI_API_KEY;
     }
   });
+
+  it('never treats reasoning text as generated output', async () => {
+    delete process.env.OPENAI_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { reasoning: 'hidden chain-of-thought', content: '' } }],
+      }),
+    });
+    try {
+      const llm = new OpenAILLM({ apiKey: 'sk-test' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) => err instanceof OpenAILLMError,
+      );
+    } finally {
+      restoreFetch();
+      delete process.env.OPENAI_API_KEY;
+    }
+  });
+
+  it('returns message content when both reasoning and content are present', async () => {
+    delete process.env.OPENAI_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { reasoning: 'hidden chain-of-thought', content: 'real output' } }],
+      }),
+    });
+    try {
+      const llm = new OpenAILLM({ apiKey: 'sk-test' });
+      const result = await llm.call('prompt');
+      assert.strictEqual(result, 'real output');
+    } finally {
+      restoreFetch();
+      delete process.env.OPENAI_API_KEY;
+    }
+  });
 });
