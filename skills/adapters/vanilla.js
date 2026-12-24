@@ -7,6 +7,8 @@
  * @failure none (pure)
  * @deterministic true
  */
+import { layoutBlock, motionBlock, wildcardBlock } from './design-tokens.js';
+
 export const id = 'adapter-vanilla';
 export const version = '1.0.0';
 export function generate({ combo, concept, llmFiles = [] }) {
@@ -15,11 +17,13 @@ export function generate({ combo, concept, llmFiles = [] }) {
     return { files: llmFiles };
   }
 
-  // Fallback: static template with design tokens (current behavior).
+  // Fallback: static template that maps the chosen layout, motion and
+  // wildcard tokens to concrete CSS instead of always centering the column.
   const typo = combo.typography || {};
   const color = combo['color-logic'] || {};
   const layout = combo.layout || {};
   const motion = combo.motion || {};
+  const wildcard = combo.wildcard || {};
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -42,27 +46,24 @@ export function generate({ combo, concept, llmFiles = [] }) {
   --font-heading: ${typo.tokens?.fontHeading ?? 'sans-serif'};
   --font-body: ${typo.tokens?.fontBody ?? 'sans-serif'};
   --line-height: ${typo.tokens?.lineHeight ?? 1.5};
-  --max-width: ${typo.tokens?.maxWidth ?? '70ch'};
   --bg: ${color.tokens?.background ?? '#ffffff'};
   --fg: ${color.tokens?.foreground ?? '#1a1a1a'};
   --accent: ${color.tokens?.accent ?? '#000000'};
-  --transition: ${motion.tokens?.transition ?? 'none'};
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--bg); color: var(--fg); }
 body {
   font-family: var(--font-body);
   line-height: var(--line-height);
-  padding: 2rem;
+  ${wildcardBlock(wildcard)}
 }
 main {
-  max-width: var(--max-width);
-  margin: 0 auto;
+  ${layoutBlock(layout)}
 }
 h1 {
   font-family: var(--font-heading);
   color: var(--accent);
-  transition: var(--transition);
+  ${motionBlock(motion)}
 }
 p { margin-top: 1rem; color: var(--fg); }`;
 

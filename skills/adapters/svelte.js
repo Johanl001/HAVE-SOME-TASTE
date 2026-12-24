@@ -7,6 +7,8 @@
  * @failure none (pure)
  * @deterministic true
  */
+import { layoutBlock, motionBlock, wildcardBlock } from './design-tokens.js';
+
 export const id = 'adapter-svelte';
 export const version = '1.0.0';
 export function generate({ combo, concept, llmFiles = [] }) {
@@ -15,10 +17,13 @@ export function generate({ combo, concept, llmFiles = [] }) {
     return { files: llmFiles };
   }
 
-  // Fallback: static template with design tokens (current behavior).
+  // Fallback: static template that maps the chosen layout, motion and
+  // wildcard tokens to concrete CSS instead of always centering the column.
   const typo = combo.typography || {};
   const color = combo['color-logic'] || {};
+  const layout = combo.layout || {};
   const motion = combo.motion || {};
+  const wildcard = combo.wildcard || {};
 
   const component = `<script>
   export let concept = ${JSON.stringify(concept)};
@@ -35,14 +40,13 @@ export function generate({ combo, concept, llmFiles = [] }) {
     line-height: ${typo.tokens?.lineHeight ?? 1.5};
     background: ${color.tokens?.background ?? '#ffffff'};
     color: ${color.tokens?.foreground ?? '#1a1a1a'};
-    max-width: ${typo.tokens?.maxWidth ?? '70ch'};
-    margin: 0 auto;
-    padding: 2rem;
-    transition: ${motion.tokens?.transition ?? 'none'};
+    ${layoutBlock(layout)}
+    ${wildcardBlock(wildcard)}
   }
   h1 {
     font-family: ${typo.tokens?.fontHeading ?? 'sans-serif'};
     color: ${color.tokens?.accent ?? '#000000'};
+    ${motionBlock(motion)}
   }
   p { margin-top: 1rem; }
 </style>`;
