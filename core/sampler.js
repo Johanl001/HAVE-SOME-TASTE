@@ -60,10 +60,15 @@ export function deriveNumericSeed(answers) {
 // Build a sampling config seeded from user answers.
 export function samplingConfig(answers, overrides = {}) {
   const seed = deriveSeed(answers);
-  return {
+  const config = {
     ...DEFAULT_SAMPLING,
-    ...overrides,
     seed,                                        // hex string for Anthropic
     numericSeed: parseInt(seed.slice(0, 8), 16) | 0, // int32 for OpenAI
   };
+  // Undefined overrides do not replace the defaults, so an unset temperature
+  // keeps the sampler default instead of becoming `undefined`.
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value !== undefined) config[key] = value;
+  }
+  return config;
 }

@@ -71,3 +71,45 @@ describe('TasteEngine loadConcept schema validation', () => {
     assert.strictEqual(answers.q3.optionId, 'bounce-glitch');
   });
 });
+
+describe('TasteEngine sampling temperature', () => {
+  afterEach(() => {
+    cacheClear();
+  });
+
+  function capturingLlm(text) {
+    const calls = [];
+    return {
+      calls,
+      call: async (_prompt, config) => {
+        calls.push(config);
+        return text;
+      },
+    };
+  }
+
+  const answers = {
+    q1: { option: 'printed-book', dimension: 'typography' },
+  };
+
+  it('sends the configured temperature to the LLM in generateConcept', async () => {
+    const llm = capturingLlm('a concept');
+    const engine = new TasteEngine({ llm, config: { temperature: 0.2 } });
+    await engine.generateConcept(answers);
+    assert.ok(llm.calls.some((c) => c.temperature === 0.2), `expected temperature 0.2, got ${JSON.stringify(llm.calls)}`);
+  });
+
+  it('sends the configured temperature to the LLM in build', async () => {
+    const llm = capturingLlm('<div>output</div>');
+    const engine = new TasteEngine({ llm, config: { temperature: 0.9 } });
+    await engine.build(answers, 'a concept');
+    assert.ok(llm.calls.some((c) => c.temperature === 0.9), `expected temperature 0.9, got ${JSON.stringify(llm.calls)}`);
+  });
+
+  it('falls back to the default 0.7 temperature when none is configured', async () => {
+    const llm = capturingLlm('a concept');
+    const engine = new TasteEngine({ llm, config: {} });
+    await engine.generateConcept(answers);
+    assert.ok(llm.calls.some((c) => c.temperature === 0.7), `expected temperature 0.7, got ${JSON.stringify(llm.calls)}`);
+  });
+});

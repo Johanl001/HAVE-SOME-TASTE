@@ -37,6 +37,17 @@ export class TasteEngine {
     }
   }
 
+  // Sampling overrides from the effective config (CLI flags > config file >
+  // env > defaults). Undefined values are ignored so the sampler defaults
+  // apply: the user's configured temperature wins over the sampler's 0.7.
+  samplingOverrides() {
+    const overrides = {};
+    if (this.config.temperature !== undefined) {
+      overrides.temperature = this.config.temperature;
+    }
+    return overrides;
+  }
+
   // Phase 1: Run the 3-question multiple-choice preference flow.
   async runQuestions() {
     return await runQuestionFlow();
@@ -44,7 +55,7 @@ export class TasteEngine {
 
   // Phase 2: Generate a one-line concept from answers, user confirms or redirects.
   async generateConcept(answers) {
-    const config = this.sampler(answers);
+    const config = this.sampler(answers, this.samplingOverrides());
     const prompt = `
 You are a design director with a strong point of view.
 
@@ -64,7 +75,7 @@ Output only the concept line, nothing else.
 
   // Phase 3: Build output using the chosen dimensions + critique-and-subtract.
   async build(answers, concept, projectContext = null) {
-    const config = this.sampler(answers);
+    const config = this.sampler(answers, this.samplingOverrides());
 
     const combo = comboFromAnswers(answers);
     const validation = validateCombo(combo);
