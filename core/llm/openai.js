@@ -16,7 +16,7 @@
 
 const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 const DEFAULT_MODEL = 'gpt-4o-mini';
-const DEFAULT_MAX_TOKENS = 2000;
+const DEFAULT_MAX_TOKENS = 4000;
 const DEFAULT_TEMPERATURE = 0.7;
 const DEFAULT_TIMEOUT = 30000;
 const MAX_RETRIES = 3;
@@ -127,13 +127,17 @@ export class OpenAILLM {
         choice?.message?.reasoning_content ||
         '';
 
-      if (!text) {
-        const finishReason = choice?.finish_reason;
-        const hint = finishReason === 'length'
-          ? ' (Token limit reached before content generation; try increasing --max-tokens).'
-          : '';
+      if (choice?.finish_reason === 'length') {
         throw new OpenAILLMError(
-          `${this.provider} returned empty response (model: ${data.model || config.model || this.model}, finish_reason: ${finishReason || 'unknown'}).${hint}`,
+          `${this.provider} output was truncated at the token limit (finish_reason: length). ` +
+            'Try increasing --max-tokens.',
+          200,
+        );
+      }
+
+      if (!text) {
+        throw new OpenAILLMError(
+          `${this.provider} returned empty response (model: ${data.model || config.model || this.model}, finish_reason: ${choice?.finish_reason || 'unknown'}).`,
           200,
         );
       }

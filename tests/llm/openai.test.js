@@ -116,4 +116,31 @@ describe('OpenAILLM', () => {
       restoreFetch();
     }
   });
+
+  it('uses 4000 as the default maxTokens', () => {
+    delete process.env.OPENAI_API_KEY;
+    const llm = new OpenAILLM({ apiKey: 'sk-test' });
+    assert.strictEqual(llm.maxTokens, 4000);
+  });
+
+  it('throws when output is truncated at finish_reason length', async () => {
+    delete process.env.OPENAI_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: 'partial output' }, finish_reason: 'length' }],
+      }),
+    });
+    try {
+      const llm = new OpenAILLM({ apiKey: 'sk-test' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) => err instanceof OpenAILLMError && /truncat|token limit/i.test(err.message),
+      );
+    } finally {
+      restoreFetch();
+      delete process.env.OPENAI_API_KEY;
+    }
+  });
 });

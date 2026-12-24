@@ -129,4 +129,32 @@ describe('AnthropicLLM', () => {
       delete process.env.ANTHROPIC_API_KEY;
     }
   });
+
+  it('uses 4000 as the default maxTokens', () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const llm = new AnthropicLLM({ apiKey: 'sk-test' });
+    assert.strictEqual(llm.maxTokens, 4000);
+  });
+
+  it('throws when output is truncated at max_tokens', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        content: [{ type: 'text', text: 'partial output' }],
+        stop_reason: 'max_tokens',
+      }),
+    });
+    try {
+      const llm = new AnthropicLLM({ apiKey: 'sk-test' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) => err instanceof AnthropicLLMError && /max_tokens|truncat/i.test(err.message),
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.ANTHROPIC_API_KEY;
+    }
+  });
 });

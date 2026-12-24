@@ -40,7 +40,7 @@ describe('config loading', () => {
     clearTasteEnv();
     const config = await loadConfig({});
     assert.strictEqual(config.model, undefined);
-    assert.strictEqual(config.maxTokens, 2000);
+    assert.strictEqual(config.maxTokens, 4000);
     assert.strictEqual(config.temperature, 0.7);
     assert.strictEqual(config.retries, 3);
     assert.strictEqual(config.timeout, 30000);

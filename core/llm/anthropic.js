@@ -15,7 +15,7 @@
 
 const API_BASE = 'https://api.anthropic.com/v1';
 const DEFAULT_MODEL = 'claude-sonnet-5-6';
-const DEFAULT_MAX_TOKENS = 2000;
+const DEFAULT_MAX_TOKENS = 4000;
 const DEFAULT_TEMPERATURE = 0.7;
 const DEFAULT_TIMEOUT = 30000;
 const MAX_RETRIES = 3;
@@ -94,6 +94,14 @@ export class AnthropicLLM {
         .filter((block) => block.type === 'text')
         .map((block) => block.text)
         .join('');
+
+      if (data.stop_reason === 'max_tokens') {
+        throw new AnthropicLLMError(
+          'Anthropic output was truncated at the token limit (stop_reason: max_tokens). ' +
+            'Try increasing --max-tokens.',
+          200,
+        );
+      }
 
       if (!text) {
         throw new AnthropicLLMError('Anthropic returned empty response.', 200);

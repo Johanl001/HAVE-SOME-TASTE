@@ -16,7 +16,7 @@ const DEFAULTS = {
   // No global default model: each LLM provider chooses its own default
   // (see createLLM in taste.cli.js). Requiring --model where no safe
   // default exists prevents sending an Anthropic model to NVIDIA/OpenAI.
-  maxTokens: 2000,
+  maxTokens: 4000,
   temperature: 0.7,
   retries: 3,
   timeout: 30000,
