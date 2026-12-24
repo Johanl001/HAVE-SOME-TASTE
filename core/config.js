@@ -20,7 +20,7 @@ const DEFAULTS = {
   temperature: 0.7,
   retries: 3,
   timeout: 30000,
-  outputDir: process.cwd(),
+  outputDir: 'taste-output',
   llmProvider: 'anthropic',
   llmBaseUrl: undefined,
 };

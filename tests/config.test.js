@@ -44,7 +44,7 @@ describe('config loading', () => {
     assert.strictEqual(config.temperature, 0.7);
     assert.strictEqual(config.retries, 3);
     assert.strictEqual(config.timeout, 30000);
-    assert.strictEqual(config.outputDir, process.cwd());
+    assert.strictEqual(config.outputDir, 'taste-output');
   });
 
   it('does not assign the Anthropic model to non-Anthropic providers', async () => {

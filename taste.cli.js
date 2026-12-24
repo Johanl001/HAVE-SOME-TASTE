@@ -2,6 +2,7 @@
 import { readFileSync, accessSync, constants, mkdirSync } from 'fs';
 import { createInterface } from 'readline';
 import { pathToFileURL } from 'url';
+import { join } from 'path';
 import { createLogger } from './core/logger.js';
 import { TasteEngine } from './core/engine.js';
 import { AnthropicLLM } from './core/llm/anthropic.js';
@@ -22,6 +23,15 @@ const ADAPTERS = {
   react: generateReact,
   vue: generateVue,
   svelte: generateSvelte,
+};
+
+// Primary output file each adapter writes, keyed by detected stack. Used to
+// detect existing output before paying for LLM generation.
+const ADAPTER_OUTPUT_FILE = {
+  vanilla: 'index.html',
+  react: 'src/TastePage.jsx',
+  vue: 'src/TastePage.vue',
+  svelte: 'src/TastePage.svelte',
 };
 
 // SEC-04: Header comment prepended to LLM-generated code files so reviewers
@@ -58,6 +68,7 @@ export function validateAnswers(answers) {
     throw new TasteConfigError('Invalid --answers: expected a JSON object with q1, q2 and q3.');
   }
 
+  // Validate each question option against its dimension's options.
   const dimensions = {
     q1: 'typography',
     q2: 'color-logic',
@@ -75,6 +86,26 @@ export function validateAnswers(answers) {
   }
 
   return answers;
+}
+
+// Check whether init would overwrite existing output, before any LLM call.
+// Throws FileConflictError when a known output file already exists and
+// --force is not set, so re-running `init` fails fast instead of generating
+// only to abort at write time.
+export function checkInitConflicts({ outputDir, stack, force } = {}) {
+  const files = ['taste-concept.json', ADAPTER_OUTPUT_FILE[stack]].filter(Boolean);
+  const existing = [];
+  for (const file of files) {
+    try {
+      accessSync(join(outputDir, file), constants.F_OK);
+      existing.push(file);
+    } catch {
+      // Not present — no conflict for this file.
+    }
+  }
+  if (existing.length > 0 && force !== true) {
+    throw new FileConflictError(existing.map((file) => join(outputDir, file)));
+  }
 }
 
 function withGeneratedHeader(files) {
@@ -378,6 +409,14 @@ async function runInit(cwd, flags) {
 
   log('Generating concept...');
   answers = validateAnswers(answers);
+
+  // Fail fast: do not pay for LLM generation if output files already exist.
+  checkInitConflicts({
+    outputDir: config.outputDir,
+    stack: detectStack(cwd),
+    force: flags.force === true,
+  });
+
   const { concept, config: samplingConfig } = await engine.generateConcept(answers);
 
   console.log('\n=== Taste Concept ===');
@@ -800,7 +839,7 @@ async function main() {
 
 // Only run the CLI when this file is executed directly, not when imported
 // as a module (e.g. in tests that exercise commentForPath).
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(`Taste error: ${err.message}`);
     process.exit(1);

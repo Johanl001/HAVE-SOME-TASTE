@@ -269,8 +269,11 @@ describe('CLI', () => {
         `build must succeed using the env base URL, not the concept file's dead-port llmBaseUrl. stderr:\n${result.stderr}`,
       );
       assert.ok(result.stdout.includes('Build Complete'), result.stdout);
-      // Files written to the default output dir (cwd), not the concept file's outputDir.
-      assert.ok(fs.existsSync(path.join(dir, 'index.html')), 'index.html must be written to cwd');
+      // Files written to the default output dir (taste-output/), not the concept file's outputDir.
+      assert.ok(
+        fs.existsSync(path.join(dir, 'taste-output', 'index.html')),
+        'index.html must be written to the default taste-output dir',
+      );
       assert.ok(
         !fs.existsSync(path.join(dir, 'concept-out')),
         'concept file outputDir must have no effect',
