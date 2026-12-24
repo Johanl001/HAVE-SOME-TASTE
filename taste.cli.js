@@ -13,6 +13,7 @@ import { generate as generateVanilla } from './skills/adapters/vanilla.js';
 import { generate as generateReact } from './skills/adapters/react.js';
 import { generate as generateVue } from './skills/adapters/vue.js';
 import { generate as generateSvelte } from './skills/adapters/svelte.js';
+import { getOption } from './skills/dimensions/index.js';
 
 const VERSION = '1.0.0';
 
@@ -47,6 +48,33 @@ export function commentForPath(path) {
       // so a comment there would corrupt the file. Return nothing for them.
       return '';
   }
+}
+
+// Validate the --answers payload: q1/q2/q3 must each carry a valid option id
+// for its dimension. Anything else would be silently replaced by defaults in
+// comboFromAnswers, so reject it up front with a clear error instead.
+export function validateAnswers(answers) {
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+    throw new TasteConfigError('Invalid --answers: expected a JSON object with q1, q2 and q3.');
+  }
+
+  const dimensions = {
+    q1: 'typography',
+    q2: 'color-logic',
+    q3: 'motion',
+  };
+
+  for (const [key, dimension] of Object.entries(dimensions)) {
+    const entry = answers[key];
+    if (!entry || typeof entry !== 'object' || typeof entry.option !== 'string') {
+      throw new TasteConfigError(`Invalid --answers: missing \`${key}.option\`.`);
+    }
+    if (!getOption(dimension, entry.option)) {
+      throw new TasteConfigError(`Invalid --answers: unknown ${key} option "${entry.option}" for ${dimension}.`);
+    }
+  }
+
+  return answers;
 }
 
 function withGeneratedHeader(files) {
@@ -331,6 +359,7 @@ async function runInit(cwd, flags) {
   }
 
   log('Generating concept...');
+  answers = validateAnswers(answers);
   const { concept, config: samplingConfig } = await engine.generateConcept(answers);
 
   console.log('\n=== Taste Concept ===');
