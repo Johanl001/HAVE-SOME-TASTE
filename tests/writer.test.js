@@ -247,4 +247,34 @@ describe('file writer', () => {
       cleanup(testDir);
     }
   });
+
+  it('restores overwritten originals when a --force batch fails midway', () => {
+    const testDir = makeTmpDir();
+    try {
+      writeFiles([{ path: 'exists.txt', content: 'original' }], { outputDir: testDir });
+
+      // blocker is a file, so the second write's target directory cannot be created.
+      fs.writeFileSync(path.join(testDir, 'blocker'), 'not a dir');
+
+      assert.throws(
+        () =>
+          writeFiles(
+            [
+              { path: 'exists.txt', content: 'overwritten' },
+              { path: 'blocker/second.txt', content: 'never committed' },
+            ],
+            { outputDir: testDir, force: true },
+          ),
+        /Error/,
+      );
+
+      // The overwritten original must be restored, not deleted.
+      assert.strictEqual(
+        fs.readFileSync(path.join(testDir, 'exists.txt'), 'utf8'),
+        'original',
+      );
+    } finally {
+      cleanup(testDir);
+    }
+  });
 });

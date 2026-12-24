@@ -7,7 +7,15 @@
  * @failure {FileConflictError} when a conflict exists without --force; {Error} on unsafe path / FS errors
  * @deterministic true
  */
-import { lstatSync, mkdirSync, statSync, unlinkSync, writeFileSync } from 'fs';
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'fs';
 import { dirname, join, normalize, resolve, sep } from 'path';
 
 // Error thrown when a file already exists and --force is not set.
@@ -102,24 +110,59 @@ export function writeFiles(files, { outputDir = process.cwd(), force = false } =
     throw new FileConflictError(conflicts);
   }
 
-  // Phase 2: Commit all files (conflicts are overwritten when --force is set).
-  const written = [];
+  // Phase 2: Back up existing targets, write to temp files, then atomically
+// rename into place. On any failure, restore backups so originals are never
+// lost when --force overwrites them.
+  const backups = []; // { fullPath, backupPath } for overwritten existing files
+  const created = []; // fullPath of brand-new files (nothing to restore)
   try {
     for (const item of planned) {
       mkdirSync(dirname(item.fullPath), { recursive: true });
-      writeFileSync(item.fullPath, item.content, 'utf8');
-      written.push(item.fullPath);
+
+      // Back up the existing target before overwriting it with --force.
+      let hadExisting = false;
+      if (force) {
+        try {
+          statSync(item.fullPath);
+          hadExisting = true;
+          const backupPath = item.fullPath + '.taste-bak';
+          copyFileSync(item.fullPath, backupPath);
+          backups.push({ fullPath: item.fullPath, backupPath });
+        } catch (err) {
+          if (err.code !== 'ENOENT') throw err;
+          // No existing file — nothing to back up.
+        }
+      }
+
+      // Write to a temp file in the same directory, then atomically rename.
+      const tempPath = item.fullPath + '.taste-tmp';
+      writeFileSync(tempPath, item.content, 'utf8');
+      try {
+        renameSync(tempPath, item.fullPath);
+      } catch {
+        try { unlinkSync(tempPath); } catch {}
+        throw err;
+      }
+
+      if (hadExisting) {
+        // Overwritten — restoration handled via backups on failure.
+      } else {
+        created.push(item.fullPath);
+      }
     }
   } catch (err) {
-    // Roll back everything written so far in this batch so a partial failure
-    // cannot leave confusing or unsafe output behind.
-    for (const path of written) {
-      try { unlinkSync(path); } catch {}
+    // Restore overwritten originals from their backups.
+    for (const { fullPath, backupPath } of backups) {
+      try { renameSync(backupPath, fullPath); } catch {}
+    }
+    // Remove brand-new files that were already committed in this batch.
+    for (const fullPath of created) {
+      try { unlinkSync(fullPath); } catch {}
     }
     throw err;
   }
 
-  return written;
+  return planned.map((item) => item.fullPath);
 }
 
 export default { writeFiles, FileConflictError };
