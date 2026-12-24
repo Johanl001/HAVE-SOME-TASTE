@@ -2,7 +2,7 @@
 import { readFileSync, accessSync, constants, mkdirSync } from 'fs';
 import { createInterface } from 'readline';
 import { pathToFileURL } from 'url';
-import { join } from 'path';
+import { join, relative } from 'path';
 import { createLogger } from './core/logger.js';
 import { TasteEngine } from './core/engine.js';
 import { AnthropicLLM } from './core/llm/anthropic.js';
@@ -485,7 +485,7 @@ async function runInit(cwd, flags) {
 
   console.log('\n=== Build Complete ===');
   written.forEach((f) => {
-    const rel = f.replace(outputDir, '').replace(/^\//, '');
+    const rel = relative(outputDir, f);
     console.log(`  ${rel}`);
   });
   console.log(`\nOutput directory: ${outputDir}`);
@@ -600,7 +600,7 @@ async function runBuild(cwd, flags) {
 
   console.log('\n=== Build Complete ===');
   written.forEach((f) => {
-    const rel = f.replace(outputDir, '').replace(/^\//, '');
+    const rel = relative(outputDir, f);
     console.log(`  ${rel}`);
   });
   console.log(`\nOutput directory: ${outputDir}`);

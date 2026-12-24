@@ -283,6 +283,28 @@ describe('CLI', () => {
     }
   });
 
+  it('prints relative written file paths with a relative --output-dir', async () => {
+    const dir = makeTmpDir();
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+      const result = await spawnAsync([
+        'init', '--yes', '--preset', 'editorial',
+        '--llm-provider', 'openai', '--llm-base-url', `http://127.0.0.1:${port}`,
+        '--output-dir', 'out',
+        '--api-key', 'sk-print-test-key',
+      ], { cwd: dir });
+      assert.strictEqual(result.status, 0, `init failed: ${result.stderr}`);
+      assert.ok(fs.existsSync(path.join(dir, 'out', 'index.html')));
+      assert.ok(fs.existsSync(path.join(dir, 'out', 'taste-concept.json')));
+      // Written file paths must print relative to outputDir, not absolute/mangled.
+      assert.ok(result.stdout.includes('  index.html'), `expected relative index.html, got:\n${result.stdout}`);
+      assert.ok(result.stdout.includes('  taste-concept.json'), `expected relative taste-concept.json, got:\n${result.stdout}`);
+      assert.ok(!result.stdout.includes(':\\'), `expected no absolute path leak, got:\n${result.stdout}`);
+    } finally {
+      cleanup(dir);
+    }
+  });
+
   it('critique overwrites its own report on re-run without --force', async () => {
     const dir = makeTmpDir();
     fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
