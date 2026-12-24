@@ -158,6 +158,20 @@ Output only the concept line, nothing else.
       .map(([dimension, option]) => `- ${dimension}: ${option.label} — ${option.description}`)
       .join('\n');
 
+    // Design tokens (colors, fonts, spacing, motion, voice) so the LLM has the
+    // concrete values to apply instead of only labels and descriptions.
+    const tokens = Object.entries(combo)
+      .map(([dimension, option]) => {
+        const pairs = Object.entries(option.tokens || {})
+          .map(([key, value]) => {
+            const formatted = Array.isArray(value) ? value.join(', ') : String(value);
+            return `${key}: ${formatted}`;
+          })
+          .join(', ');
+        return `- ${dimension}: ${pairs}`;
+      })
+      .join('\n');
+
     return `
 You are a design engineer with a strong point of view. You do not produce
 generic, average AI output.
@@ -173,6 +187,9 @@ Design concept: "${concept}"
 
 Chosen design dimensions:
 ${dims}
+
+Design tokens:
+${tokens}
 ${ctx}
 
 Build a frontend output that embodies this concept using the chosen design

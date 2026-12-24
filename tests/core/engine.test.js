@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
 import { TasteEngine } from '../../core/engine.js';
 import { cacheClear } from '../../core/cache.js';
+import { comboFromAnswers } from '../../skills/dimensions/index.js';
 
 describe('TasteEngine loadConcept schema validation', () => {
   const tmpDir = join(process.cwd(), 'tmp-engine-test');
@@ -111,5 +112,34 @@ describe('TasteEngine sampling temperature', () => {
     const engine = new TasteEngine({ llm, config: {} });
     await engine.generateConcept(answers);
     assert.ok(llm.calls.some((c) => c.temperature === 0.7), `expected temperature 0.7, got ${JSON.stringify(llm.calls)}`);
+  });
+});
+
+describe('buildPrompt design tokens', () => {
+  const engine = new TasteEngine();
+  const answers = {
+    q1: { option: 'printed-book', dimension: 'typography' },
+    q2: { option: 'muted-earth', dimension: 'color-logic' },
+    q3: { option: 'none', dimension: 'motion' },
+  };
+  const combo = comboFromAnswers(answers);
+
+  it('includes design tokens (colors, fonts, spacing) for every dimension', () => {
+    const prompt = engine.buildPrompt(answers, 'a concept', null, combo);
+    assert.ok(prompt.includes('fontHeading: serif'));
+    assert.ok(prompt.includes('fontBody: serif'));
+    assert.ok(prompt.includes('background: #f5f1e8'));
+    assert.ok(prompt.includes('accent: #b06a3e'));
+    assert.ok(prompt.includes('lineHeight: 1.6'));
+    assert.ok(prompt.includes('padding: 2rem'));
+  });
+
+  it('sends more than labels and descriptions', () => {
+    const prompt = engine.buildPrompt(answers, 'a concept', null, combo);
+    assert.ok(prompt.includes('Printed book'));
+    assert.ok(prompt.includes('Muted earth'));
+    assert.ok(prompt.includes('fontHeading'));
+    assert.ok(prompt.includes('background'));
+    assert.ok(prompt.includes('palette'));
   });
 });
