@@ -28,6 +28,21 @@ const PROVIDER_BASE_URLS = {
   openai: 'https://api.openai.com/v1',
 };
 
+// Actionable advice appended to API error messages so users know what to do
+// next instead of being left with a bare status code.
+function errorAdvice(status) {
+  switch (status) {
+    case 401:
+      return ' Check your NVIDIA_API_KEY, OPENROUTER_API_KEY, OPENAI_API_KEY, or LLM_API_KEY, or pass --api-key.';
+    case 404:
+      return ' Unknown model. Check the model name or pass --model.';
+    case 429:
+      return ' Rate limited. Wait and retry, or increase --retries.';
+    default:
+      return '';
+  }
+}
+
 export class OpenAILLMError extends Error {
   constructor(message, status) {
     super(message);
@@ -99,7 +114,9 @@ export class OpenAILLM {
           return this._callWithRetries(prompt, config, attempt + 1);
         }
         throw new OpenAILLMError(
-          `${this.provider} API error (${response.status}): ${body || response.statusText}`,
+          `${this.provider} API error (${response.status}): ${body || response.statusText}${errorAdvice(
+            response.status,
+          )}`,
           response.status,
         );
       }
@@ -144,7 +161,7 @@ export class OpenAILLM {
 
       if (err.name === 'AbortError') {
         throw new OpenAILLMError(
-          `${this.provider} API request timed out after ${this.timeout}ms.`,
+          `${this.provider} API request timed out after ${this.timeout}ms. Try increasing --timeout.`,
           408,
         );
       }

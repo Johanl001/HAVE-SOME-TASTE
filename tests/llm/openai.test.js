@@ -183,4 +183,103 @@ describe('OpenAILLM', () => {
       delete process.env.OPENAI_API_KEY;
     }
   });
+
+  it('401 error advises checking the API key', async () => {
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 401,
+      statusText: 'unauthorized',
+      text: async () => 'invalid credentials',
+    });
+    try {
+      const llm = new OpenAILLM({ apiKey: 'sk-bad', provider: 'openai' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof OpenAILLMError &&
+          err.status === 401 &&
+          /API key|--api-key/i.test(err.message),
+        'expected 401 error to advise checking the API key',
+      );
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('404 error advises checking the model', async () => {
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 404,
+      statusText: 'not found',
+      text: async () => 'not found',
+    });
+    try {
+      const llm = new OpenAILLM({ apiKey: 'sk-test', provider: 'openai' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof OpenAILLMError &&
+          err.status === 404 &&
+          /model|--model/i.test(err.message),
+        'expected 404 error to advise checking the model',
+      );
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('429 error after retries advises waiting or retrying', async () => {
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 429,
+      statusText: 'too many requests',
+      text: async () => 'too many requests',
+    });
+    try {
+      const llm = new OpenAILLM({ apiKey: 'sk-test', provider: 'openai', retries: 1, sleep: async () => {} });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof OpenAILLMError &&
+          err.status === 429 &&
+          /retry|--retries/i.test(err.message),
+        'expected 429 error to advise waiting or retrying',
+      );
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('timeout error advises increasing --timeout', async () => {
+    globalThis.fetch = async (_url, opts) => {
+      return new Promise((resolve, reject) => {
+        const onAbort = () =>
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        if (opts.signal) {
+          if (opts.signal.aborted) {
+            onAbort();
+            return;
+          }
+          opts.signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    };
+    try {
+      const llm = new OpenAILLM({
+        apiKey: 'sk-test',
+        provider: 'openai',
+        timeout: 50,
+        sleep: async () => {},
+      });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof OpenAILLMError &&
+          /--timeout|try increasing/i.test(err.message),
+        'expected timeout error to advise increasing --timeout',
+      );
+    } finally {
+      restoreFetch();
+    }
+  });
 });

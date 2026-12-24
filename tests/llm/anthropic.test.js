@@ -157,4 +157,106 @@ describe('AnthropicLLM', () => {
       delete process.env.ANTHROPIC_API_KEY;
     }
   });
+
+  it('401 error advises checking the API key', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 401,
+      statusText: 'unauthorized',
+      text: async () => 'invalid credentials',
+    });
+    try {
+      const llm = new AnthropicLLM({ apiKey: 'sk-bad' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof AnthropicLLMError &&
+          err.status === 401 &&
+          /API key|--api-key/i.test(err.message),
+        'expected 401 error to advise checking the API key',
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.ANTHROPIC_API_KEY;
+    }
+  });
+
+  it('404 error advises checking the model', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 404,
+      statusText: 'not found',
+      text: async () => 'not found',
+    });
+    try {
+      const llm = new AnthropicLLM({ apiKey: 'sk-test' });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof AnthropicLLMError &&
+          err.status === 404 &&
+          /model|--model/i.test(err.message),
+        'expected 404 error to advise checking the model',
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.ANTHROPIC_API_KEY;
+    }
+  });
+
+  it('429 error after retries advises waiting or retrying', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 429,
+      statusText: 'too many requests',
+      text: async () => 'too many requests',
+    });
+    try {
+      const llm = new AnthropicLLM({ apiKey: 'sk-test', retries: 1, sleep: async () => {} });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof AnthropicLLMError &&
+          err.status === 429 &&
+          /retry|--retries/i.test(err.message),
+        'expected 429 error to advise waiting or retrying',
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.ANTHROPIC_API_KEY;
+    }
+  });
+
+  it('timeout error advises increasing --timeout', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    globalThis.fetch = async (_url, opts) => {
+      return new Promise((resolve, reject) => {
+        const onAbort = () =>
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        if (opts.signal) {
+          if (opts.signal.aborted) {
+            onAbort();
+            return;
+          }
+          opts.signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    };
+    try {
+      const llm = new AnthropicLLM({ apiKey: 'sk-test', timeout: 50, sleep: async () => {} });
+      await assert.rejects(
+        llm.call('prompt'),
+        (err) =>
+          err instanceof AnthropicLLMError &&
+          /--timeout|try increasing/i.test(err.message),
+        'expected timeout error to advise increasing --timeout',
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.ANTHROPIC_API_KEY;
+    }
+  });
 });

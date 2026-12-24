@@ -20,6 +20,21 @@ const DEFAULT_TEMPERATURE = 0.7;
 const DEFAULT_TIMEOUT = 30000;
 const MAX_RETRIES = 3;
 
+// Actionable advice appended to API error messages so users know what to do
+// next instead of being left with a bare status code.
+function errorAdvice(status) {
+  switch (status) {
+    case 401:
+      return ' Check your ANTHROPIC_API_KEY or pass --api-key.';
+    case 404:
+      return ' Unknown model. Check the model name or pass --model.';
+    case 429:
+      return ' Rate limited. Wait and retry, or increase --retries.';
+    default:
+      return '';
+  }
+}
+
 export class AnthropicLLMError extends Error {
   constructor(message, status) {
     super(message);
@@ -83,7 +98,9 @@ export class AnthropicLLM {
           return this._callWithRetries(prompt, config, attempt + 1);
         }
         throw new AnthropicLLMError(
-          `Anthropic API error (${response.status}): ${body || response.statusText}`,
+          `Anthropic API error (${response.status}): ${body || response.statusText}${errorAdvice(
+            response.status,
+          )}`,
           response.status,
         );
       }
@@ -113,7 +130,7 @@ export class AnthropicLLM {
 
       if (err.name === 'AbortError') {
         throw new AnthropicLLMError(
-          `Anthropic API request timed out after ${this.timeout}ms.`,
+          `Anthropic API request timed out after ${this.timeout}ms. Try increasing --timeout.`,
           408,
         );
       }
