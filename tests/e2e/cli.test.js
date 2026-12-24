@@ -154,6 +154,23 @@ describe('CLI', () => {
     assert.ok(result.stdout.includes('Taste - LLM point-of-view layer'));
   });
 
+  it('treats a boolean flag before the command as a flag, not the command value', () => {
+    const env = { ...process.env };
+    delete env.ANTHROPIC_API_KEY;
+    delete env.OPENROUTER_API_KEY;
+    delete env.NVIDIA_API_KEY;
+    delete env.OPENAI_API_KEY;
+    delete env.LLM_API_KEY;
+    // `--yes` is boolean: it must not consume `init` as its value.
+    const result = spawnSync(runtime, [CLI, '--yes', 'init'], { encoding: 'utf8', env });
+    // Before fix: --yes consumed 'init' → no command → showHelp + exit 1.
+    assert.ok(
+      !result.stdout.includes('Taste - LLM point-of-view layer'),
+      `expected no help text, got:\n${result.stdout}`,
+    );
+    assert.ok(result.stderr.includes('API key'), `expected API key error, got: ${result.stderr}`);
+  });
+
   it('init --dry-run previews files without writing anything', async () => {
     const dir = makeTmpDir();
     fs.mkdirSync(dir, { recursive: true });

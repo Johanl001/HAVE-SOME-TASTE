@@ -116,6 +116,16 @@ const SHORT_FLAG_MAP = {
   u: 'llmBaseUrl',
 };
 
+// Flags that take no value. When one appears, the next argv token is *not*
+// consumed as its value, so `taste --yes init` keeps `init` as the command.
+const BOOLEAN_FLAGS = new Set([
+  'help', 'h',
+  'verbose', 'v',
+  'yes', 'y',
+  'dry-run',
+  'force', 'f',
+]);
+
 // Parse argv into flags and positionals.
 function parseArgs(argv) {
   const flags = {};
@@ -133,18 +143,26 @@ function parseArgs(argv) {
         flags[arg.slice(2, eqIdx)] = arg.slice(eqIdx + 1);
       } else {
         const key = arg.slice(2);
-        const next = argv[i + 1];
-        if (next !== undefined && !next.startsWith('-')) {
-          flags[key] = next;
-          i++;
-        } else {
+        if (BOOLEAN_FLAGS.has(key)) {
           flags[key] = true;
+        } else {
+          const next = argv[i + 1];
+          if (next !== undefined && !next.startsWith('-')) {
+            flags[key] = next;
+            i++;
+          } else {
+            flags[key] = true;
+          }
         }
       }
     } else if (arg.startsWith('-') && arg.length > 1) {
       const chars = arg.slice(1);
       for (let j = 0; j < chars.length; j++) {
         const key = chars[j];
+        if (BOOLEAN_FLAGS.has(key)) {
+          flags[key] = true;
+          continue;
+        }
         if (j === chars.length - 1) {
           const next = argv[i + 1];
           if (next !== undefined && !next.startsWith('-')) {
