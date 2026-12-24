@@ -7,8 +7,8 @@
  * @failure {FileConflictError} when a conflict exists without --force; {Error} on unsafe path / FS errors
  * @deterministic true
  */
-import { mkdirSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'fs';
-import { basename, dirname, join, normalize, resolve, sep } from 'path';
+import { lstatSync, mkdirSync, statSync, unlinkSync, writeFileSync } from 'fs';
+import { dirname, join, normalize, resolve, sep } from 'path';
 
 // Error thrown when a file already exists and --force is not set.
 export class FileConflictError extends Error {
@@ -24,40 +24,34 @@ export class FileConflictError extends Error {
 // `resolve()`-based containment is not enough on its own: a symlinked
 // directory component between outputDir and the target can redirect a write
 // outside the output directory even when the resolved path looks contained.
-// We therefore reject any target whose path crosses an existing symlink.
+// We therefore walk each path component below outputDir with `lstat` (which
+// does not follow symlinks) and reject any symlink. Unlike `realpath`,
+// `lstat` also catches broken/dangling symlinks whose targets don't exist,
+// which `realpath` would silently treat as literal path components.
 function isSafePath(outputDir, targetPath) {
   const outputDirResolved = resolve(normalize(outputDir));
   const targetResolved = resolve(normalize(join(outputDirResolved, targetPath)));
 
   if (!isContained(outputDirResolved, targetResolved)) return false;
 
-  const outputDirReal = realpathWithMissingSuffix(outputDirResolved);
-  const targetReal = realpathWithMissingSuffix(targetResolved);
-  return isContained(outputDirReal, targetReal);
+  // Reject any symlinked path component below outputDir.
+  let current = outputDirResolved;
+  const relative = targetResolved.slice(outputDirResolved.length).replace(/^[/\\]+/, '');
+  for (const part of relative.split(sep)) {
+    if (!part) continue;
+    current = join(current, part);
+    try {
+      if (lstatSync(current).isSymbolicLink()) return false;
+    } catch (err) {
+      if (err.code === 'ENOENT') continue; // not yet created — nothing to reject
+      throw err;
+    }
+  }
+  return true;
 }
 
 function isContained(parentPath, childPath) {
   return childPath === parentPath || childPath.startsWith(parentPath + sep);
-}
-
-// Resolve existing path components, including symlinks, and append the
-// unresolved suffix. This handles both missing directories and platform aliases
-// such as /var resolving to /private/var on macOS.
-function realpathWithMissingSuffix(path) {
-  let current = path;
-  const suffix = [];
-
-  while (true) {
-    try {
-      return resolve(realpathSync(current), ...suffix);
-    } catch {}
-
-    const parent = dirname(current);
-    if (parent === current) return resolve(current, ...suffix);
-
-    suffix.unshift(basename(current));
-    current = parent;
-  }
 }
 
 // Write generated files to disk using a two-phase atomic write pattern.

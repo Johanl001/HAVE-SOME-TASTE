@@ -150,6 +150,30 @@ describe('file writer', () => {
     }
   });
 
+  it('rejects writes through a broken symlink escaping outputDir', (t) => {
+    const testDir = makeTmpDir();
+    try {
+      let symlinkSupported = true;
+      try {
+        // Dangling symlink: target does not exist, so realpath cannot resolve it.
+        fs.symlinkSync('/nonexistent/target', path.join(testDir, 'link'));
+      } catch {
+        symlinkSupported = false;
+      }
+      if (!symlinkSupported) {
+        t.skip('symlinks are not supported on this system');
+        return;
+      }
+      assert.throws(
+        () =>
+          writeFiles([{ path: 'link/outside.txt', content: 'x' }], { outputDir: testDir }),
+        /traversal/,
+      );
+    } finally {
+      cleanup(testDir);
+    }
+  });
+
   it('allows writes through an outputDir symlink to a real directory', (t) => {
     const testDir = makeTmpDir();
     const aliasDir = makeTmpDir();
