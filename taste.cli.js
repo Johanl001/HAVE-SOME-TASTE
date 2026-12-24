@@ -545,7 +545,7 @@ async function runCritique(cwd, flags) {
   const reportPath = path.join(outputDir, 'taste-report.json');
   writeFiles([{ path: 'taste-report.json', content: JSON.stringify(report, null, 2) }], {
     outputDir,
-    force: flags.force === true,
+    force: true,
   });
   console.log(`\nReport written to: ${reportPath}`);
 }

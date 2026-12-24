@@ -282,4 +282,28 @@ describe('CLI', () => {
       cleanup(dir);
     }
   });
+
+  it('critique overwrites its own report on re-run without --force', async () => {
+    const dir = makeTmpDir();
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src', 'Button.css'), '.btn { background: #007bff; }', 'utf8');
+    try {
+      const first = await spawnAsync(['critique', '--output-dir', 'taste-output'], { cwd: dir });
+      assert.strictEqual(first.status, 0, `first critique failed: ${first.stderr}`);
+      assert.ok(
+        fs.existsSync(path.join(dir, 'taste-output', 'taste-report.json')),
+        'report written on first critique run',
+      );
+
+      // Re-running critique must overwrite its own report instead of failing on the existing file.
+      const second = await spawnAsync(['critique', '--output-dir', 'taste-output'], { cwd: dir });
+      assert.strictEqual(second.status, 0, `second critique failed: ${second.stderr}`);
+      assert.ok(
+        fs.existsSync(path.join(dir, 'taste-output', 'taste-report.json')),
+        'report still present after second critique run',
+      );
+    } finally {
+      cleanup(dir);
+    }
+  });
 });
