@@ -1,5 +1,8 @@
-import { describe, it, afterEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { loadConfig, resolveApiKey, TasteConfigError } from '../core/config.js';
 
 describe('config loading', () => {
@@ -68,6 +71,57 @@ describe('config loading', () => {
     process.env.TASTE_MODEL = 'claude-3-opus';
     const config = await loadConfig({ model: 'claude-3-haiku' });
     assert.strictEqual(config.model, 'claude-3-haiku');
+  });
+
+  describe('config files', () => {
+    beforeEach((t) => {
+      clearTasteEnv();
+      const cwd = process.cwd();
+      const dir = mkdtempSync(join(tmpdir(), 'taste config #'));
+      t.after(() => {
+        process.chdir(cwd);
+        rmSync(dir, { recursive: true, force: true });
+      });
+      process.chdir(dir);
+      writeFileSync('package.json', '{"type":"module"}');
+    });
+
+    it('layers CLI flags over the project file, environment, and defaults', async () => {
+      process.env.TASTE_MAX_TOKENS = '1000';
+      process.env.TASTE_RETRIES = '5';
+      process.env.TASTE_TIMEOUT = '8000';
+      writeFileSync('taste.config.js', 'export default { maxTokens: 2000, retries: 1 };');
+
+      const config = await loadConfig({ retries: 0 });
+      assert.strictEqual(config.retries, 0);
+      assert.strictEqual(config.maxTokens, 2000);
+      assert.strictEqual(config.timeout, 8000);
+      assert.strictEqual(config.temperature, 0.7);
+    });
+
+    it('uses the requested relative path instead of the default file', async () => {
+      writeFileSync('taste.config.js', 'export default { retries: 1 };');
+      writeFileSync('custom.mjs', 'export default { retries: 2 };');
+
+      const config = await loadConfig({ config: './custom.mjs' });
+      assert.strictEqual(config.retries, 2);
+    });
+
+    it('falls back to the environment when no project file exists', async () => {
+      process.env.TASTE_MODEL = 'local-model';
+      const config = await loadConfig();
+      assert.strictEqual(config.model, 'local-model');
+      assert.strictEqual(config.maxTokens, 4000);
+    });
+
+    it('reports an invalid project file instead of using defaults', async () => {
+      writeFileSync('taste.config.js', 'export default {');
+      await assert.rejects(loadConfig(), (err) => {
+        assert.ok(err instanceof TasteConfigError);
+        assert.match(err.message, /taste\.config\.js/);
+        return true;
+      });
+    });
   });
 
   it('resolveApiKey returns env key', () => {
